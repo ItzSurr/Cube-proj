@@ -1,0 +1,59 @@
+
+name: Build Cube Master Pro APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Extract project
+        run: |
+          unzip -o cube-master-pro.zip
+          cp -r cube-master-pro/. .
+
+      - name: Create Expo app
+        run: npx --yes create-expo-app@latest build-app --template blank-typescript
+
+      - name: Copy source
+        run: |
+          cp App.tsx build-app/
+          cp -r src build-app/
+          cp setup.sh build-app/
+
+      - name: Install dependencies
+        working-directory: build-app
+        run: |
+          bash setup.sh
+          npx expo install expo-status-bar
+
+      - name: Configure app
+        working-directory: build-app
+        run: |
+          node -e "const fs=require('fs');const p=require('./app.json');p.expo.name='Cube Master Pro';p.expo.android={...p.expo.android,package:'com.cubemaster.pro'};fs.writeFileSync('app.json',JSON.stringify(p));"
+
+      - name: Build APK
+        working-directory: build-app
+        run: |
+          npx expo prebuild --platform android --non-interactive
+          cd android
+          ./gradlew assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cube-master-pro-apk
+          path: build-app/android/app/build/outputs/apk/release/*.apk
