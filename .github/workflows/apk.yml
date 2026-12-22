@@ -21,23 +21,23 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Extract project
+      - name: Extract source
         run: |
-          unzip -o cube-master-pro.zip
-          cp -r cube-master-pro/. .
+          mkdir project-src
+          unzip -o cube-master-pro.zip -d project-src
+          cp project-src/App.tsx .
+          cp -r project-src/src .
+          cp project-src/setup.sh .
 
       - name: Create Expo app
         run: npx --yes create-expo-app@latest build-app --template blank-typescript
 
-      - name: Copy source
-        run: |
-          cp App.tsx build-app/
-          cp -r src build-app/
-          cp setup.sh build-app/
-
       - name: Install dependencies
         working-directory: build-app
         run: |
+          cp ../App.tsx .
+          cp -r ../src .
+          cp ../setup.sh .
           bash setup.sh
           npx expo install expo-status-bar
 
